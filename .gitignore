@@ -1,0 +1,17 @@
+# Dataset images and masks are downloaded from Kaggle
+/png/
+/tiff/
+
+# Local Python and Jupyter state
+.ipynb_checkpoints/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Large model weights and array dumps
+/outputs/*.pth
+/outputs/*.npy
+
+# Regenerable plots. Portfolio screenshots live in assets/.
+/outputs/*.png

@@ -1,0 +1,21 @@
+{
+    "Model": "U-Net",
+    "Encoder": "resnet34",
+    "Pretrained Weights": "imagenet",
+    "Patch Size": 256,
+    "Stride": 224,
+    "Batch Size": 16,
+    "Epochs": 20,
+    "Learning Rate": 0.0001,
+    "Weight Decay": 0.0001,
+    "Optimizer": "AdamW",
+    "Loss Function": "BCE + Dice",
+    "Scheduler": "ReduceLROnPlateau",
+    "Early Stopping Patience": 5,
+    "Threshold": 0.5,
+    "Device": "cuda",
+    "AMP": true,
+    "Train Patches": 6713,
+    "Validation Patches": 196,
+    "Test Patches": 490
+}
