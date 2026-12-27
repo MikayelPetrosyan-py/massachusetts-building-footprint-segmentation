@@ -1,45 +1,63 @@
 # Massachusetts Buildings — Building Footprint Segmentation
 
-Օդային պատկերներում շենքերի պիքսելների սեգմենտավորում U-Net և ResNet34 encoder-ով։ Հիմնական notebook-ն է `building_footprint_segmentation.ipynb`։
+A deep-learning project for detecting building footprints in aerial imagery. The main workflow is documented in [building_footprint_segmentation.ipynb](building_footprint_segmentation.ipynb).
 
-## Արդյունք
+![Building-footprint inference on a custom Yerevan aerial image](assets/yerevan_building_footprint_prediction.png)
 
-Պահված գնահատման արդյունքներում ամբողջական test պատկերների գլոբալ IoU-ն **69.63%** է, Dice-ը՝ **82.09%**, precision-ը՝ **81.21%**, recall-ը՝ **82.99%**, pixel accuracy-ն՝ **93.26%**։ Test split-ը ունի 10 ամբողջական tile։ Per-image IoU-ի միջինը 68.53% է, նվազագույնը՝ 63.09%, առավելագույնը՝ 74.85%։
+## Project overview
 
-### Massachusetts test օրինակ
+This project trains a semantic-segmentation model to classify every pixel in an aerial RGB image as background or building. It uses the [Massachusetts Buildings Dataset](https://www.kaggle.com/datasets/balraj98/massachusetts-buildings-dataset).
 
-Առաջին նկարը ցույց է տալիս սկզբնական օդային պատկերը, ground-truth mask-ը, կանխատեսված mask-ը և building probability map-ը։
+The notebook documents the full workflow, from dataset checks and binary-mask preparation through patch generation, model training, test evaluation, error analysis, and inference on a custom image.
 
-![Massachusetts building mask prediction and probability map](<Screenshot 2026-12-27 211158.png>)
+## Results
 
-### Yerevan custom պատկերի inference
+The following are saved results from the notebook. Patch-level metrics aggregate pixels across all test patches. Full-tile metrics aggregate pixels across the 10 complete test tiles.
 
-Պահված արդյունքի համաձայն `yerevan.png`-ը 1001 × 1572 է։ Կանխատեսված building coverage-ը 24.04% է, inference-ը տևել է 3.58 վայրկյան տվյալ run-ում։ Ground-truth mask չկա, ուստի այս պատկերի accuracy չի հաշվարկվել։ Սա որակական ցուցադրում է։
+| Evaluation | IoU | Dice | Precision | Recall | Pixel accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Test patches | 68.86% | 81.56% | 80.53% | 82.61% | 92.95% |
+| Complete test tiles, global | 69.63% | 82.09% | 81.21% | 82.99% | 93.26% |
 
-![Yerevan inference notebook screenshot](<Screenshot 2026-12-27 210600.png>)
+The mean IoU across individual test tiles is 68.53%. The lowest per-image IoU is 63.09%, and the highest is 74.85%. Global metrics and per-image averages weight the tiles differently.
 
-## Ինչ է արվել
+## What the notebook does
 
-1. Ստուգվել են 151 image-mask զույգերը, չափերը, ընթեռնելիությունը և duplicate-ները։ Պահված ստուգմամբ անվավեր mask-եր կամ duplicate պատկերներ չկան։
-2. RGB mask-երը փոխարկվել են binary target-ի։ Սևը ֆոն է, սպիտակը՝ շենք։
-3. 1500 × 1500 պատկերները կտրտվել են 256 × 256 patch-երի։ Stride-ը 224 է, overlap-ը՝ 32 պիքսել։ Մեկ tile-ից ստացվում է 49 patch։ Ընդհանուրն է 6713 train, 196 validation և 490 test patch։
-4. Train augmentation-ում կիրառվել են horizontal/vertical flip, 90 աստիճանի պտույտ, brightness/contrast փոփոխություն և հազվադեպ Gaussian blur։
-5. Կառուցվել է մեկ ելքային ալիքով U-Net՝ ResNet34 encoder-ով և ImageNet նախնական կշիռներով։ Կորուստը BCE և Dice loss-ի հավասար խառնուրդն է։ Օպտիմիզատորը AdamW է։ Կիրառվել են learning-rate scheduler և early stopping։
-6. Հաշվվել են IoU, Dice, precision, recall, accuracy և confusion matrix։
-7. Կատարվել է patch-level և ամբողջական tile-երի test գնահատում, per-image error map, ինչպես նաև custom պատկերի կանխատեսում։
+1. **Inspects the dataset.** Checks image and mask readability, matching dimensions and filenames, invalid mask values, and duplicate images using SHA-256 hashes. The saved inspection covers 151 image-mask pairs, with 137 training, 4 validation, and 10 test tiles.
+2. **Builds binary targets.** Converts black mask pixels to background class 0 and white pixels to building class 1.
+3. **Creates training patches.** Divides 1500 × 1500 tiles into 256 × 256 patches with a stride of 224 pixels and 32 pixels of overlap. Edge positions are included, giving 49 patches per tile and 7,399 patches overall.
+4. **Augments training data.** Uses horizontal and vertical flips, 90-degree rotations, brightness and contrast changes, and occasional Gaussian blur. Geometric transforms are applied consistently to images and masks.
+5. **Trains a segmentation model.** Uses a U-Net with an ImageNet-initialized ResNet34 encoder. The loss is an equal-weighted combination of BCEWithLogitsLoss and Dice loss. AdamW, ReduceLROnPlateau, and early stopping are configured.
+6. **Evaluates predictions.** Reports IoU, Dice, precision, recall, pixel accuracy, confusion matrices, per-image results, and spatial error maps.
+7. **Runs custom-image inference.** Combines overlapping patch probability maps by averaging them over covered pixels, then applies a 0.5 threshold to produce the binary mask.
 
-## Ինչը դեռ չի արվել և կարևոր սահմանները
+## Custom-image example
 
-- Notebook-ի `fit_model(...)` կանչը մեկնաբանված է։ `training_history.csv`-ում կա 14 epoch, մինչ config-ում նշված է 20 առավելագույն epoch։ Պատմության լավագույն validation IoU-ն 63.32% է 9-րդ epoch-ում։ Checkpoint-երը կան տեղային պանակում, սակայն ուսուցման կանչը նոր clone-ում ինքնաբերաբար չի կատարվի։
-- `outputs/best_model.pth` և `outputs/last_model.pth`-ը չեն ուղարկվում GitHub։ Յուրաքանչյուրը մոտ 93 MB է։ Մոդելը գնահատելու համար պետք է միացնել training բջիջը կամ առանձին տրամադրել `best_model.pth`-ը։
-- Պահված `config.json`-ը նշում է CUDA և AMP, իսկ notebook-ի որոշ inference ելքերում device-ը CPU է։ Notebook-ի ելքերը տարբեր run-երից են։ Inference-ի վայրկյանները կախված են run-ի սարքից։
-- Yerevan նկարի համար ground-truth չկա։ Այդ փորձարկումից այլ քաղաքի վրա model-ի accuracy կամ generalization չի հաստատվում։
-- Արդյունքը raster mask է։ GIS polygon-ներ կամ քարտեզային կոորդինատներով արտահանում այս notebook-ում չկա։ Cross-validation, առանձին threshold tuning և production API նույնպես չեն արվել։
-- Raw տվյալները և TIFF/PNG imagery-ն repository-ում չեն ներառվում։ Ներբեռնելուց կամ վերաբաշխելուց առաջ ստուգիր Kaggle-ի տվյալների օգտագործման պայմանները։
+The image above shows a qualitative inference result for a Yerevan aerial image. The saved example is 1001 × 1572 pixels. The predicted building coverage is 24.04%, and inference took 3.58 seconds in that saved run.
 
-## Գործարկում
+There is no ground-truth mask for this custom image. Its building coverage is the proportion of pixels predicted as buildings, not an accuracy score. The example therefore does not measure model generalization to Yerevan.
 
-Ներբեռնիր [Massachusetts Buildings Dataset-ը Kaggle-ից](https://www.kaggle.com/datasets/balraj98/massachusetts-buildings-dataset)։ Extract արա այնպես, որ notebook-ի կողքին լինեն `png/train`, `png/train_labels`, `png/val`, `png/val_labels`, `png/test` և `png/test_labels` պանակները։ Notebook-ը օգտագործում է PNG տարբերակը։
+## Reproduce the workflow
+
+### 1. Download the data
+
+Download and extract the [Massachusetts Buildings Dataset](https://www.kaggle.com/datasets/balraj98/massachusetts-buildings-dataset). Place the PNG folders next to the notebook:
+
+```text
+png/
+├── train/
+├── train_labels/
+├── val/
+├── val_labels/
+├── test/
+└── test_labels/
+```
+
+The raw dataset imagery is not stored in this repository.
+
+### 2. Install dependencies
+
+The commands below use PowerShell on Windows:
 
 ```powershell
 python -m venv .venv
@@ -48,33 +66,45 @@ python -m pip install -r requirements.txt
 jupyter lab
 ```
 
-Նոր clone-ում notebook-ի checkpoint բեռնելու բջիջը կպահանջի `outputs/best_model.pth`։ Ուսուցման համար գտիր `fit_model(...)` կանչի մեկնաբանված հատվածը և միացրու այն մինչև checkpoint բեռնելը։ Training-ը կարող է երկար տևել, հատկապես CPU-ի վրա։
+Open and run [building_footprint_segmentation.ipynb](building_footprint_segmentation.ipynb).
 
-## Պանակների կառուցվածք
+### 3. Train or load a model
+
+The notebook defines the training function, but its fit_model(...) call is commented out. Enable that call to start a new training run. Training can take a long time, especially on a CPU.
+
+The saved training history contains 14 epochs. The configuration allows up to 20 epochs, and the best saved validation IoU in that history is 63.32% at epoch 9. Model checkpoints such as outputs/best_model.pth are not included in the repository. Checkpoint-loading cells need a locally available checkpoint.
+
+## Repository contents
 
 ```text
-building_footprint_segmentation.ipynb
-README.md
-requirements.txt
-metadata.csv
-label_class_dict.csv
-Screenshot 2026-12-27 211158.png   # Massachusetts test prediction panels
-Screenshot 2026-12-27 210600.png   # Yerevan inference example
-config.json
-final_metrics_comparison.csv
-full_image_results.csv
-training_history.csv
-test_patch_metrics.csv
-png/                                # download separately from Kaggle
-tiff/                              # download separately from Kaggle
-outputs/                            # created locally when training/inference runs
+.
+├── README.md
+├── building_footprint_segmentation.ipynb
+├── requirements.txt
+├── metadata.csv
+├── label_class_dict.csv
+├── config.json
+├── final_metrics_comparison.csv
+├── full_image_results.csv
+├── test_patch_metrics.csv
+├── training_history.csv
+└── assets/
+    └── yerevan_building_footprint_prediction.png
 ```
 
-## Տվյալների աղբյուր և մեջբերում
+Only the README displays the screenshot from the assets folder. Raw dataset files and model checkpoint weights are not tracked here.
 
-- [Kaggle dataset](https://www.kaggle.com/datasets/balraj98/massachusetts-buildings-dataset)
-- [University of Toronto dataset page](https://www.cs.toronto.edu/~vmnih/data/)
+## Limitations
+
+- The saved training history and notebook outputs are records of previous runs. A fresh clone does not automatically train a model, and notebook outputs may reflect different devices or runs.
+- Yerevan has no ground-truth mask in this project, so the custom-image example cannot provide accuracy or a measured cross-city generalization result.
+- The model outputs raster masks. GIS polygon export, cross-validation, threshold tuning, and production deployment are outside the current notebook.
+- Checkpoints and the raw imagery must be supplied locally for the corresponding training or checkpoint-loading steps.
+
+## Data source
+
+- [Massachusetts Buildings Dataset on Kaggle](https://www.kaggle.com/datasets/balraj98/massachusetts-buildings-dataset)
+- [University of Toronto aerial image datasets](https://www.cs.toronto.edu/~vmnih/data/)
 - Volodymyr Mnih, *Machine Learning for Aerial Image Labeling*, PhD thesis, University of Toronto, 2013.
 
-Նախագծի notebook-ը նախատեսված է հետազոտական ու ուսումնական ցուցադրման համար։
-
+This repository is intended for educational and research use. Check the dataset license and terms before redistribution.
