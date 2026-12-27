@@ -74,25 +74,26 @@ The notebook defines the training function, but its fit_model(...) call is comme
 
 The saved training history contains 14 epochs. The configuration allows up to 20 epochs, and the best saved validation IoU in that history is 63.32% at epoch 9. Model checkpoints such as outputs/best_model.pth are not included in the repository. Checkpoint-loading cells need a locally available checkpoint.
 
-## Repository contents
+## Repository files
 
-```text
-.
-├── README.md
-├── building_footprint_segmentation.ipynb
-├── requirements.txt
-├── metadata.csv
-├── label_class_dict.csv
-├── config.json
-├── final_metrics_comparison.csv
-├── full_image_results.csv
-├── test_patch_metrics.csv
-├── training_history.csv
-└── assets/
-    └── yerevan_building_footprint_prediction.png
-```
+The following files support the notebook, describe the experiment, or preserve its saved results.
 
-Only the README displays the screenshot from the assets folder. Raw dataset files and model checkpoint weights are not tracked here.
+| File or folder | What it contains |
+| --- | --- |
+| README.md | Project overview, methodology, saved results, setup instructions, limitations, and this file guide. |
+| building_footprint_segmentation.ipynb | The complete notebook with data checks, patch preparation, training code, evaluation, error maps, and custom-image inference. |
+| requirements.txt | Notebook dependencies: NumPy, pandas, Matplotlib, Pillow, tqdm, OpenCV, scikit-learn, PyTorch, torchvision, Albumentations, segmentation-models-pytorch, seaborn, and JupyterLab. |
+| metadata.csv | The 151 tile records, their train, validation, or test split, and image or mask paths and source URLs. |
+| label_class_dict.csv | RGB color values for the two mask classes. Background is black and building is white. |
+| config.json | Saved model and training settings, including the U-Net encoder, patch size, optimizer, learning rate, and threshold. |
+| final_metrics_comparison.csv | A side-by-side summary of saved test-patch and complete-test-tile metrics. |
+| full_image_results.csv | Evaluation results for each complete test tile, including inference timing and pixel confusion counts. |
+| test_patch_metrics.csv | Aggregate evaluation metrics for the test patches. |
+| training_history.csv | Per-epoch training and validation losses, metrics, and learning rate from the saved run. |
+| .gitignore | Excludes the downloaded png/ and tiff/ dataset folders from version control. |
+| assets/yerevan_building_footprint_prediction.png | The single screenshot displayed in this README. |
+
+The raw PNG and TIFF dataset imagery is not included. Download it from Kaggle and place it in the folders expected by the notebook. The metadata and metric files are lightweight summaries that remain in the repository.
 
 ## Limitations
 
